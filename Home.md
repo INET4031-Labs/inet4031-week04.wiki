@@ -25,6 +25,22 @@ In this lab, you manage your Kubernetes infrastructure declaratively using OpenT
 - Week 3 complete: k3d cluster running with application manifests deployed
 - `kubectl` is configured and cluster is reachable
 
+### Pulling This Week's Starter Content Into Your Team Repo
+
+This repo (`inet4031-week04`) is instructor-provided starter/reference content for Week 4, not something you clone standalone. Pull only what you need into your team's single repo. The System Admin leads this step.
+
+```bash
+git clone https://github.com/INET4031-Labs/inet4031-week04.git temp-week04
+rm -rf temp-week04/.git
+cp -r temp-week04/docs/. docs/
+cp temp-week04/scripts/check-week4.sh scripts/
+rm -rf temp-week04
+```
+
+> **Why remove `temp-week04/.git` before copying anything in?** If you skip that step, you'd end up with a second, independent Git repository nested inside your team's repository. Git would track your team repo but ignore everything inside `temp-week04`, so none of the starter files would actually show up when you check `git status`.
+
+`infrastructure/main.tf`, `infrastructure/flask.tf`, and the `opentofu-setup` Ansible role are **not** provided as files to pull -- you write them yourself below. When you add the `opentofu-setup` play to `ansible/site.yml`, append it below your existing Week 1 (`docker-setup`) and Week 3 (`k3d-setup`) plays. Do not rewrite the whole file.
+
 ---
 
 ### Part 1: Install OpenTofu and Initialize
@@ -100,7 +116,7 @@ git commit -m "chore: ignore OpenTofu state files"
 git push
 ```
 
-**Discussion (add to Google Doc):** What is a provider in OpenTofu? How does the Kubernetes provider differ from, for example, an AWS provider? What does "provider" mean in the context of infrastructure as code?
+**Discussion (add to Google Doc):** What is a provider in OpenTofu? How does the Kubernetes provider differ from, for example, an AWS provider? What does "provider" mean in the context of infrastructure as code? The Kubernetes provider reads your kubeconfig, which points at a local k3d cluster. What would you need to change if you wanted to target a cloud-hosted Kubernetes cluster instead?
 
 ---
 
@@ -203,7 +219,7 @@ tofu plan
 
 Read the output carefully. It shows additions (`+`), modifications (`~`), and deletions (`-`). **Take a screenshot of the plan output and add it to your team's Google Doc.**
 
-**Discussion (add to Google Doc):** `tofu plan` showed you what WOULD change before you changed it. How does this differ from running `kubectl apply`? What is the advantage of seeing a plan in a team environment before applying changes?
+**Discussion (add to Google Doc):** `tofu plan` showed you what WOULD change before you changed it. How does this differ from running `kubectl apply`? What is the advantage of seeing a plan in a team environment before applying changes? You managed Kubernetes resources with OpenTofu instead of `kubectl` directly - what is the tradeoff? When would a team choose `kubectl` directly over an IaC tool?
 
 **Step 8.** Apply the configuration.
 
@@ -259,9 +275,11 @@ Expected output ends with: `Apply complete! Resources: 0 added, 0 changed, 0 des
 
 This confirms the configuration is idempotent.
 
+**Take a screenshot of `tofu apply` showing `No changes` after the second run. Add it to your team's Google Doc.**
+
 > **Enterprise Pattern:** Idempotency means that applying the same configuration multiple times produces the same result. This is a fundamental requirement for infrastructure-as-code tooling used in automated pipelines: if running the same configuration twice causes changes, the tool cannot be safely automated.
 
-**Discussion (add to Google Doc):** `tofu apply` ran a second time and made no changes. What does this tell you about how OpenTofu tracks state? Where is that state stored, and what happens if the state file is lost or corrupted?
+**Discussion (add to Google Doc):** `tofu apply` ran a second time and made no changes. What does this tell you about how OpenTofu tracks state? Where is that state stored, and what happens if the state file is lost or corrupted? If two team members both run `tofu apply` simultaneously against the same cluster, what happens, and how do production teams solve this? Your local backend stores state on disk in the team container - what happens to your state file if the container is wiped, and what would need to change about your OpenTofu setup to survive a container wipe?
 
 ---
 
@@ -297,7 +315,7 @@ tofu plan
 
 Expected: `No changes. Your infrastructure matches the configuration.`
 
-**Discussion (add to Google Doc):** Kubernetes automatically replaced the deleted pod. What is the boundary of what Kubernetes can recover from automatically? Give one example of a failure that Kubernetes cannot recover from without human intervention.
+**Discussion (add to Google Doc):** Kubernetes automatically replaced the deleted pod. What is the boundary of what Kubernetes can recover from automatically? Give one example of a failure that Kubernetes cannot recover from without human intervention. You wrote HCL configuration that describes what your cluster should look like - if you deleted the cluster entirely and re-ran `tofu apply`, would it recreate everything? What would NOT be recreated automatically?
 
 ---
 
@@ -423,6 +441,8 @@ Expected: output showing `backend "local" { path = "terraform.tfstate" }`.
 ./scripts/check-week4.sh
 ```
 
+**Take a screenshot of `./scripts/check-week4.sh` passing. Add it to your team's Google Doc.**
+
 ---
 
 ### Deliverables
@@ -434,23 +454,6 @@ Expected: output showing `backend "local" { path = "terraform.tfstate" }`.
 - `ansible/site.yml` updated with opentofu-setup play
 - `ansible/roles/opentofu-setup/tasks/main.yml` committed
 - `./scripts/check-week4.sh` runs clean
-
-**Screenshot requirements:**
-
-- **Screenshot 1:** `tofu plan` output from Part 2
-- **Screenshot 2:** pod cycling during resilience test
-- **Screenshot 3:** `tofu plan` showing `No changes` after second apply
-- **Screenshot 4:** `./scripts/check-week4.sh` passing
-
----
-
-### Reflection Questions (Answer in Google Doc)
-
-1. You wrote HCL configuration that describes what your Kubernetes cluster should look like. If you deleted the cluster and re-ran `tofu apply`, would it recreate everything? What would NOT be recreated automatically?
-2. Your state file lives in `infrastructure/terraform.tfstate`. If two team members both run `tofu apply` simultaneously against the same cluster, what happens? How do production teams solve this?
-3. You managed Kubernetes resources with OpenTofu instead of `kubectl`. What is the tradeoff? When would a team choose `kubectl` directly over an IaC tool?
-4. The Kubernetes provider for OpenTofu reads your kubeconfig, which points at a local k3d cluster. What would you need to change if you wanted to target a cloud-hosted Kubernetes cluster instead?
-5. (Extend) Your local backend stores state on disk in the team container. What happens to your state file if the container is wiped? What would need to change about your OpenTofu setup to survive a container wipe?
 
 ---
 
