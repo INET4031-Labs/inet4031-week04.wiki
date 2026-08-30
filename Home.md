@@ -7,7 +7,6 @@
 In this lab, you manage your Kubernetes infrastructure declaratively using OpenTofu, the open-source Linux Foundation-governed fork of Terraform. OpenTofu uses HCL, the same configuration language, same workflow, and the same provider ecosystem. You will write OpenTofu configuration that targets your k3d cluster through the Kubernetes provider, use a local backend to store state inside the team container, and verify that your infrastructure is idempotent and self-consistent. You will also extend the Ansible playbook with OpenTofu installation. After completing this lab, you will have your Kubernetes infrastructure defined as HCL code managed declaratively through OpenTofu.
 
 > **OpenTofu rules enforced throughout this lab:**
-> - Always say "OpenTofu" -- never "Terraform"
 > - The command is `tofu`, not `terraform`
 > - Link only to opentofu.org for documentation and downloads
 > - Use a local backend explicitly in every configuration file
@@ -39,7 +38,7 @@ rm -rf temp-week04
 
 > **Why remove `temp-week04/.git` before copying anything in?** If you skip that step, you'd end up with a second, independent Git repository nested inside your team's repository. Git would track your team repo but ignore everything inside `temp-week04`, so none of the starter files would actually show up when you check `git status`.
 
-`infrastructure/main.tf`, `infrastructure/flask.tf`, and the `opentofu-setup` Ansible role are **not** provided as files to pull -- you write them yourself below. When you add the `opentofu-setup` play to `ansible/site.yml`, append it below your existing Week 1 (`docker-setup`) and Week 3 (`k3d-setup`) plays. Do not rewrite the whole file.
+`infrastructure/main.tf`, `infrastructure/flask.tf`, and the `opentofu-setup` Ansible role are **not** provided as files to pull, you write them yourself below. When you add the `opentofu-setup` play to `ansible/site.yml`, append it below your existing Week 1 (`docker-setup`) and Week 3 (`k3d-setup`) plays. Do not rewrite the whole file.
 
 ---
 
@@ -162,7 +161,8 @@ resource "kubernetes_deployment" "flask" {
       spec {
         container {
           name  = "flask"
-          image = "ghcr.io/<your-org>/flask-app:latest"
+          image = "week-2-flask:latest"
+          image_pull_policy = "IfNotPresent"
 
           env_from {
             secret_ref {
@@ -209,7 +209,18 @@ resource "kubernetes_service" "flask" {
 }
 ```
 
-Replace `<your-org>` with your team's GitHub organization or username.
+This uses the same `week-2-flask:latest` image you built and imported into your k3d cluster's nodes in Week 3 (`docker compose build` + `k3d image import`). `image_pull_policy = "IfNotPresent"` tells Kubernetes not to try pulling from a registry, since the image only exists locally in the cluster's node containers.
+
+**Step 6a.** Remove the Flask `Deployment` and `Service` that Week 3's `kubectl apply -f manifests/` created directly. 
+
+OpenTofu is about to take over managing these same two resources. If you leave the old copies in place, `tofu apply` will fail because Kubernetes won't let it create objects that already exist under those names.
+
+```bash
+kubectl delete deployment flask
+kubectl delete service flask
+```
+
+> **Why this matters:** OpenTofu tracks what it manages in its own state file, which starts empty. It has no way of knowing the Week 3 manifests already created a Deployment and Service named `flask." It just tries to create new ones and Kubernetes rejects the duplicate names. Removing the old, unmanaged copies first lets OpenTofu create and own them going forward.
 
 **Step 7.** Run `tofu plan` to preview what would be created or modified.
 
@@ -326,6 +337,7 @@ Expected: `No changes. Your infrastructure matches the configuration.`
 ```bash
 mkdir -p ansible/roles/opentofu-setup/tasks
 ```
+> **Common mistake:** If you create this file directly at `ansible/roles/opentofu-setup/main.yml` instead of `ansible/roles/opentofu-setup/tasks/main.yml`, Ansible will not report an error. The role will just silently contribute zero tasks. If your play recap shows only `Gathering Facts` before jumping straight to `PLAY RECAP`, double-check the file is nested under the `tasks/` subdirectory.
 
 **Step 20.** Create `ansible/roles/opentofu-setup/tasks/main.yml`.
 
@@ -371,21 +383,23 @@ mkdir -p ansible/roles/opentofu-setup/tasks
 ```
 
 **Step 21.** Add the opentofu-setup role to `ansible/site.yml`.
-
-```yaml
+```yml
 - name: Install and initialize OpenTofu
   hosts: localhost
   connection: local
   become: yes
-
+  environment:
+    PATH: "/usr/local/bin:{{ ansible_env.PATH }}"
   roles:
     - opentofu-setup
 ```
 
+> **Why the `environment: PATH` line?** Tools like `tofu` install to `/usr/local/bin`, but when Ansible tasks run under `become` (root), root's PATH doesn't always include `/usr/local/bin`. Without this override, `tofu init` fails with `No such file or directory` even though `tofu` is installed and works fine outside Ansible.
+
 **Step 22.** Run the playbook and confirm it passes.
 
 ```bash
-ansible-playbook -i ansible/inventory ansible/site.yml
+ansible-playbook -i ansible/inventory ansible/site.yml -K
 ```
 
 **Step 23.** Commit everything.
@@ -410,6 +424,8 @@ docker system df
 ---
 
 ### Validation Checks
+
+QAs: While you're running through the validation checks, ensure that you are checking them off in the "qa-report-2.md" file in the docs/ directory of your repository and taking screenshots when necessary to put in your team's Google Docs.
 
 #### Validation Check: OpenTofu Applies Without Error
 
@@ -442,6 +458,8 @@ Expected: output showing `backend "local" { path = "terraform.tfstate" }`.
 ```
 
 **Take a screenshot of `./scripts/check-week4.sh` passing. Add it to your team's Google Doc.**
+
+**SCRUM Master:** Before next week & the start of Sprint 3 with week 5's lab, fill out the sprint-2-retrospective and reflect with your team members on your team's work throughout the last two weeks in Sprint 2.
 
 ---
 
