@@ -211,14 +211,7 @@ resource "kubernetes_service" "flask" {
 
 This uses the same `week-2-flask:latest` image you built and imported into your k3d cluster's nodes in Week 3 (`docker compose build` + `k3d image import`). `image_pull_policy = "IfNotPresent"` tells Kubernetes not to try pulling from a registry, since the image only exists locally in the cluster's node containers.
 
-**Step 6a.** Remove the Flask `Deployment` and `Service` that Week 3's `kubectl apply -f manifests/` created directly. 
-
-**Also update nginx's routing.** Now that the flask Service listens on port 80 instead of 5000, nginx's proxy_pass target needs to match. Edit `manifests/nginx-cm0-configmap.yaml` and change `proxy_pass http://flask:5000;` to `proxy_pass http://flask:80;`. Apply it and restart nginx to pick up the change:
-```bash
-kubectl apply -f manifests/nginx-cm0-configmap.yaml
-kubectl rollout restart deployment/nginx
-```
-> Do **not** change `week-2/nginx.conf`. That file is separately used by the Week 2 Docker Compose stack, where there's no Service-port abstraction and `flask:5000` connecting directly to the container is correct.
+**Step 6a.** **Step 6a.** Remove the Flask `Deployment` and `Service` that Week 3's `kubectl apply -f manifests/` created directly.
 
 OpenTofu is about to take over managing these same two resources. If you leave the old copies in place, `tofu apply` will fail because Kubernetes won't let it create objects that already exist under those names.
 
@@ -254,6 +247,24 @@ kubectl get deployment flask
 ```
 
 Expected: `flask` deployment with `2/2` READY.
+
+**Step 9a.** Update nginx's routing to match the new Service port.
+Week 3's nginx config points at `flask:5000`, matching the old Service. Now that OpenTofu has recreated the flask Service listening on port 80 (`infrastructure/flask.tf`), nginx's `proxy_pass` target needs to match, or requests through nginx will 502.
+Edit `manifests/nginx-cm0-configmap.yaml` and change:
+```
+proxy_pass http://flask:5000;
+```
+to:
+```
+proxy_pass http://flask:80;
+```
+
+Then apply it and restart nginx to pick up the change:
+```
+kubectl apply -f manifests/nginx-cm0-configmap.yaml
+kubectl rollout restart deployment/nginx
+```
+> **Do not change `week-2/nginx.conf`.** That file is separately used by the Week 2 Docker Compose stack, where there's no Service-port abstraction and `flask:5000` connecting directly to the container is correct there.
 
 ---
 
