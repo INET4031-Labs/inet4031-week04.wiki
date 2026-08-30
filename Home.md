@@ -213,6 +213,13 @@ This uses the same `week-2-flask:latest` image you built and imported into your 
 
 **Step 6a.** Remove the Flask `Deployment` and `Service` that Week 3's `kubectl apply -f manifests/` created directly. 
 
+**Also update nginx's routing.** Now that the flask Service listens on port 80 instead of 5000, nginx's proxy_pass target needs to match. Edit `manifests/nginx-cm0-configmap.yaml` and change `proxy_pass http://flask:5000;` to `proxy_pass http://flask:80;`. Apply it and restart nginx to pick up the change:
+```bash
+kubectl apply -f manifests/nginx-cm0-configmap.yaml
+kubectl rollout restart deployment/nginx
+```
+> Do **not** change `week-2/nginx.conf`. That file is separately used by the Week 2 Docker Compose stack, where there's no Service-port abstraction and `flask:5000` connecting directly to the container is correct.
+
 OpenTofu is about to take over managing these same two resources. If you leave the old copies in place, `tofu apply` will fail because Kubernetes won't let it create objects that already exist under those names.
 
 ```bash
