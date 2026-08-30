@@ -220,7 +220,7 @@ kubectl delete deployment flask
 kubectl delete service flask
 ```
 
-> **Why this matters:** OpenTofu tracks what it manages in its own state file, which starts empty. It has no way of knowing the Week 3 manifests already created a Deployment and Service named `flask." It just tries to create new ones and Kubernetes rejects the duplicate names. Removing the old, unmanaged copies first lets OpenTofu create and own them going forward.
+> **Why this matters:** OpenTofu tracks what it manages in its own state file, which starts empty. It has no way of knowing the Week 3 manifests already created a Deployment and Service named `flask`. It just tries to create new ones and Kubernetes rejects the duplicate names. Removing the old, unmanaged copies first lets OpenTofu create and own them going forward.
 
 **Step 7.** Run `tofu plan` to preview what would be created or modified.
 
@@ -425,7 +425,7 @@ docker system df
 
 ### Validation Checks
 
-QAs: While you're running through the validation checks, ensure that you are checking them off in the "qa-report-2.md" file in the docs/ directory of your repository and taking screenshots when necessary to put in your team's Google Docs.
+**QAs:** While you're running through the validation checks, ensure that you are checking them off in the `qa-report-2.md` file in the `docs/` directory of your repository and taking screenshots when necessary to put in your team's Google Docs.
 
 #### Validation Check: OpenTofu Applies Without Error
 
@@ -459,7 +459,7 @@ Expected: output showing `backend "local" { path = "terraform.tfstate" }`.
 
 **Take a screenshot of `./scripts/check-week4.sh` passing. Add it to your team's Google Doc.**
 
-**SCRUM Master:** Before next week & the start of Sprint 3 with week 5's lab, fill out the sprint-2-retrospective and reflect with your team members on your team's work throughout the last two weeks in Sprint 2.
+**SCRUM Masters:** Before next week & the start of Sprint 3 with week 5's lab, fill out the sprint-2-retrospective and reflect with your team members on your team's work throughout the last two weeks in Sprint 2.
 
 ---
 
