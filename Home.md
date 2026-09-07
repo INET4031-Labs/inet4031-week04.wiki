@@ -1,6 +1,6 @@
 ﻿## Week 4: Infrastructure as Code with OpenTofu
 
-**Sprint 2 Async | Due before Sprint 2 Review**
+**Sprint 2 | Due before Sprint 2 Review**
 
 ### Overview
 
@@ -490,6 +490,18 @@ Expected: output showing `backend "local" { path = "terraform.tfstate" }`.
 - `ansible/site.yml` updated with opentofu-setup play
 - `ansible/roles/opentofu-setup/tasks/main.yml` committed
 - `./scripts/check-week4.sh` runs clean
+
+---
+### Sprint Backlog: Preparing for Week 5
+
+Before leaving today, the Scrum Master ensures the following tickets are open:
+
+- Install Helm and deploy kube-prometheus-stack
+- Verify cAdvisor and kubelet metrics are being scraped by Prometheus
+- Build the Grafana "Flask USE Dashboard" using the USE method
+- Write smoke-test.js and generate load against the stack
+- Capture a Prometheus screenshot confirming `container_cpu_cfs_throttled_periods_total` returns data — label it clearly, Week 9 depends on this metric existing
+- Update Google Doc with Week 5 reflections and storage check
 
 ---
 
