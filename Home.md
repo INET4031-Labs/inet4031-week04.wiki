@@ -490,6 +490,7 @@ Open your Google Doc and confirm that P1 through P10 each have a prediction with
 #### Validation Check: Check Script Passes
 
 ```bash
+chmod +x scripts/check-week4.sh
 ./scripts/check-week4.sh
 ```
 
